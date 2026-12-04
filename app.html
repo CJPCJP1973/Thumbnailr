@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thumbnailr — YouTube Thumbnail Concept Generator</title>
+<style>
+:root{--bg:#0b0b0f;--surface:#15151c;--line:#26262f;--text:#f4f4f7;--muted:#9a9aa8;--accent:#ff3b3b;--accent-ink:#fff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f6f8;--surface:#fff;--line:#e2e2e8;--text:#14141a;--muted:#6a6a78;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#0b0b0f;--surface:#15151c;--line:#26262f;--text:#f4f4f7;--muted:#9a9aa8}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:8px 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 24px;max-width:560px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+textarea{min-height:72px;resize:vertical}
+.row{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--text);padding:7px 12px;border-radius:99px;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px;font:600 16px inherit;cursor:pointer}
+button.go:disabled{opacity:.6}
+.msg{color:var(--muted);font-size:14px;min-height:20px}
+#out{display:grid;gap:20px;margin-top:28px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.thumb{aspect-ratio:16/9;position:relative;overflow:hidden;display:flex;align-items:center}
+.thumb .subj{position:absolute;font-size:min(22vw,150px);filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.thumb .hl{position:relative;z-index:2;font:900 clamp(26px,7vw,60px)/.95 Impact,"Arial Black",system-ui,sans-serif;text-transform:uppercase;max-width:55%;padding:0 4%;text-shadow:0 3px 0 rgba(0,0,0,.55);-webkit-text-stroke:1px rgba(0,0,0,.4)}
+.thumb .badge{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font:600 12px system-ui;padding:2px 6px;border-radius:4px}
+.meta{padding:14px 16px;display:grid;gap:10px}
+.meta h3{margin:0;font-size:17px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;font-size:14px}
+.kv b{color:var(--muted);font-weight:500}
+.sw{display:flex;gap:6px;align-items:center}.sw i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:inline-block}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;font-size:14px}
+.foot{color:var(--muted);font-size:13px;margin-top:32px;text-align:center}
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.tabs button{flex:none;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font:600 14px inherit;cursor:pointer}
+.tabs button[aria-pressed='true']{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#p-ideas .card,#p-script .card{margin-top:0}
+#iout{display:grid;gap:16px;margin-top:20px}
+#stext{min-height:300px;margin-top:4px}
+.pbox{white-space:pre-wrap;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sec-h{margin:24px 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.vs{position:absolute;left:8px;top:8px;z-index:3;color:#fff;font:800 14px system-ui;padding:4px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.vir{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px}
+.vir .top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.vir .top b{font-size:22px}
+.vir .parts{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}
+.pick{background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:8px;vertical-align:middle}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+button.alt{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;font:600 16px inherit;cursor:pointer}
+#score{display:none;margin-top:4px;border-top:1px solid var(--line);padding-top:14px}
+.sc-top{display:flex;align-items:baseline;gap:10px}
+.sc-num{font-size:40px;font-weight:800;line-height:1}
+.sc-bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 12px}
+.sc-bar i{display:block;height:100%;border-radius:99px}
+.checks{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-size:14px}
+.checks li{display:flex;gap:8px}.checks .ok{color:#2fbf71}.checks .no{color:#e5a100}
+.alts{display:grid;gap:8px;margin-top:6px}
+.alts button{text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;cursor:pointer}
+.alts small{color:var(--muted);display:block;margin-bottom:2px}
+</style>
+</head>
+<body>
+<main>
+<nav class='tabs' id='tabs'><button data-t='thumbs' aria-pressed='true'>Thumbnails</button><button data-t='ideas' aria-pressed='false'>Video ideas</button><button data-t='script' aria-pressed='false'>Script writer</button><button data-t='visual' aria-pressed='false'>Visual prompts</button></nav>
+<div id='p-thumbs'>
+<h1>Thumbnails that get the <span>click</span>.</h1>
+<p class="sub">Describe your video. Get four distinct thumbnail concepts with headline text, composition, colors and the psychology behind each.</p>
+
+<section class="panel">
+  <div><label for="topic">Video title or topic</label>
+  <textarea id="topic" placeholder="e.g. I survived 24 hours in an abandoned hospital"></textarea></div>
+  <div class="row">
+    <div><label for="niche">Niche</label>
+    <select id="niche"><option>Gaming</option><option>Tech &amp; Reviews</option><option>Comedy &amp; Entertainment</option><option>Education</option><option>Fitness</option><option>Cooking</option><option>Vlog &amp; Travel</option><option>Finance</option><option>Outdoors &amp; Hunting</option></select></div>
+    <div><label for="emo">Dominant emotion</label>
+    <select id="emo"><option>Shock</option><option>Curiosity</option><option>Excitement</option><option>Fear</option><option>Humor</option><option>Awe</option></select></div>
+  </div>
+  <div><label>Style</label>
+  <div class="chips" id="styles">
+    <button class="chip" aria-pressed="true">Bold &amp; high-contrast</button>
+    <button class="chip" aria-pressed="false">Minimal</button>
+    <button class="chip" aria-pressed="false">Cinematic</button>
+    <button class="chip" aria-pressed="false">Before / After</button>
+    <button class="chip" aria-pressed="false">Face close-up</button>
+  </div></div>
+  <div class="btns"><button class="go" id="go">Generate concepts</button><button class="alt" id="sc">Score title</button></div>
+  <div id="score" aria-live="polite"></div>
+  <div class="msg" id="msg" role="status"></div>
+</section>
+
+<section id="out"></section>
+</div>
+<div id='p-ideas' hidden>
+<h1>Find videos worth <span>making</span>.</h1>
+<p class='sub'>Enter a niche, pick a format, and get ideas ranked by virality potential.</p>
+<section class='panel'>
+<div><label for='inich'>Niche</label><input id='inich' placeholder='e.g. budget home cooking'></div>
+<div><label>Format</label><div class='chips' id='ifmt'><button class='chip' aria-pressed='true' data-f='short'>Short-form</button><button class='chip' aria-pressed='false' data-f='long'>Long-form</button></div></div>
+<button class='go' id='igo'>Generate ideas</button><div class='msg' id='imsg' role='status'></div>
+</section>
+<section id='iout'></section>
+</div>
+<div id='p-script' hidden>
+<h1>Scripts built to <span>hold</span> attention.</h1>
+<p class='sub'>Hook-first scripts with open loops, re-hooks and a comment-driving ending. Paste your own script to score it.</p>
+<section class='panel'>
+<div><label for='stopic'>Video topic</label><textarea id='stopic' placeholder='e.g. Why most beginners fail at meal prep'></textarea></div>
+<div class='row'><div><label>Format</label><div class='chips' id='sfmt'><button class='chip' aria-pressed='true' data-f='short'>Short-form</button><button class='chip' aria-pressed='false' data-f='long'>Long-form</button></div></div><div><label for='sdur'>Length</label><select id='sdur'></select></div></div>
+<div class='row'><div><label for='stone'>Tone</label><select id='stone'><option>Energetic</option><option>Storytelling</option><option>Educational</option><option>Funny</option><option>Dramatic</option></select></div><div><label for='saud'>Audience (optional)</label><input id='saud' placeholder='e.g. busy beginners'></div></div>
+<div class='btns'><button class='go' id='sgo'>Write script</button><button class='alt' id='ssc'>Score script</button></div>
+<div class='msg' id='smsg' role='status'></div>
+<button class='alt' id='s2v' style='margin-top:-4px'>Make visual prompts from this script</button>
+<textarea id='stext' placeholder='Your script appears here. Edit it, or paste your own and tap Score script.'></textarea>
+<div id='sscore' style='display:none;border-top:1px solid var(--line);padding-top:14px'></div>
+</section>
+</div>
+<div id='p-visual' hidden>
+<h1>Turn scripts into <span>visuals</span>.</h1>
+<p class='sub'>Copy-and-paste prompts for characters, backgrounds, props, scene images and animations. Built for Google Flow, Veo, Midjourney and similar tools.</p>
+<section class='panel'>
+<div><label for='vscript'>Script</label><textarea id='vscript' style='min-height:160px' placeholder='Paste your script, or load it from the Script writer tab.'></textarea><div class='actions' style='margin-top:8px'><button id='vload'>Use script from Script tab</button></div></div>
+<div class='row'><div><label for='vstyle'>Visual style</label><select id='vstyle'><option>Cinematic live-action</option><option>3D animated, Pixar-style</option><option>2D cartoon</option><option>Anime</option><option>Claymation</option><option>Documentary realism</option></select></div><div><label for='vn'>Scenes</label><select id='vn'><option>4</option><option selected>6</option><option>8</option></select></div></div>
+<div><label>Aspect ratio</label><div class='chips' id='vfmt'><button class='chip' aria-pressed='true' data-f='9:16'>9:16 Short</button><button class='chip' aria-pressed='false' data-f='16:9'>16:9 Long</button><button class='chip' aria-pressed='false' data-f='1:1'>1:1</button></div></div>
+<button class='go' id='vgo'>Generate prompts</button><div class='msg' id='vmsg' role='status'></div>
+</section>
+<section id='vout' style='margin-top:12px'></section>
+</div>
+<p class="foot">Scores are heuristic estimates, not guarantees. Test and iterate with real analytics.</p>
+</main>
+
+<script src="/paywall.js"></script>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var style="Bold & high-contrast";
+var chips=document.querySelectorAll("#styles .chip");
+chips.forEach(function(c){c.addEventListener("click",function(){
+  chips.forEach(function(x){x.setAttribute("aria-pressed","false")});
+  c.setAttribute("aria-pressed","true");style=c.textContent;
+})});
+
+var EMOJI={Shock:"\uD83D\uDE31",Curiosity:"\uD83E\uDD14",Excitement:"\uD83E\uDD29",Fear:"\uD83D\uDE28",Humor:"\uD83D\uDE02",Awe:"\uD83D\uDE2E"};
+var PAL=[["#ff2d2d","#ffd400","#111111"],["#00c2ff","#ffffff","#0a1a3a"],["#7a2cff","#ff4fd8","#120824"],["#00e676","#fff200","#0b1d12"],["#ff7a00","#2b0a00","#fff1d6"]];
+var LAYOUTS=["Subject right, text left","Subject left, text right","Centered subject, text top","Split screen, vs layout"];
+
+function fallback(topic,emo){
+  var words=topic.replace(/[^\w\s]/g,"").split(/\s+/).filter(function(w){return w.length>3});
+  var key=(words.slice(0,3).join(" ")||"WATCH THIS").toUpperCase();
+  var heads=[key,"NO WAY","WAIT FOR IT","IT WENT WRONG"];
+  return heads.map(function(h,i){return{
+    headline:h.split(" ").slice(0,4).join(" "),
+    subject:"Close-up of the creator showing "+emo.toLowerCase()+", eyes wide, slightly off-center",
+    emotion:emo,composition:LAYOUTS[i],palette:PAL[i],
+    textPosition:i%2?"right":"left",
+    rationale:"Strong contrast and a single clear focal point so it reads at small sizes. The short text adds curiosity without repeating the title."
+  }});
+}
+
+function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}
+function okHex(h){return /^#[0-9a-fA-F]{6}$/.test(h)?h:"#888888"}
+
+function render(list,emo){
+  var out=$("out");out.innerHTML="";
+  var topT=$("topic").value,scs=list.slice(0,4).map(function(c){return viralScore(c,palOf(c),topT,emo).score}),best=scs.indexOf(Math.max.apply(null,scs));
+  list.slice(0,4).forEach(function(c,i){
+    var p=(c.palette||[]).map(okHex);while(p.length<3)p.push("#111111");
+    var right=(c.textPosition||"").toLowerCase().indexOf("right")>-1;
+    var v=viralScore(c,p,topT,emo);
+    var card=document.createElement("article");card.className="card";
+    card.innerHTML=
+     '<div class="thumb" style="background:linear-gradient(135deg,'+p[2]+','+p[0]+' 130%);justify-content:'+(right?"flex-end":"flex-start")+'">'+
+       '<span class="subj" style="'+(right?"left":"right")+':4%">'+(EMOJI[c.emotion]||EMOJI[emo]||"\uD83D\uDE31")+'</span>'+
+       '<div class="hl" style="color:'+p[1]+'">'+esc(c.headline)+'</div>'+
+       '<span class="badge">12:34</span><span class="vs" style="background:'+scoreColor(v.score)+'">\uD83D\uDD25 '+v.score+'</span></div>'+
+     '<div class="meta"><h3>Concept '+(i+1)+': '+esc(c.headline)+(i===best?'<span class="pick">TOP PICK</span>':'')+'</h3>'+
+       '<div class="vir"><div class="top"><span>Virality score</span><b style="color:'+scoreColor(v.score)+'">'+v.score+'<small style="font-size:13px;color:var(--muted);font-weight:400"> / 100</small></b></div><div class="sc-bar" style="margin:8px 0 0"><i style="width:'+v.score+'%;background:'+scoreColor(v.score)+'"></i></div><div class="parts">'+v.parts.map(function(q){return esc(q.label)+' '+q.pts+'/'+q.max}).join(' \u00B7 ')+'</div></div>'+
+       '<div class="kv"><b>Subject</b><span>'+esc(c.subject)+'</span>'+
+       '<b>Layout</b><span>'+esc(c.composition)+'</span>'+
+       '<b>Emotion</b><span>'+esc(c.emotion||emo)+'</span>'+
+       '<b>Palette</b><span class="sw">'+p.map(function(h){return'<i style="background:'+h+'" title="'+h+'"></i>'}).join("")+'<span style="color:var(--muted);font-size:12px">'+p.join(" ")+'</span></span>'+
+       '<b>Why it works</b><span>'+esc(c.rationale)+'</span></div>'+
+       '<div class="actions"><button data-i="'+i+'">Copy brief</button><button class="dl">Download PNG</button></div></div>';
+    card.querySelector("button").addEventListener("click",function(e){
+      var t="THUMBNAIL BRIEF\nText: "+c.headline+"\nSubject: "+c.subject+"\nLayout: "+c.composition+"\nEmotion: "+(c.emotion||emo)+"\nColors: "+p.join(", ")+"\nWhy: "+c.rationale;
+      var b=e.target;
+      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied"},function(){b.textContent="Copy blocked"});
+      setTimeout(function(){b.textContent="Copy brief"},1500);
+    });
+    card.querySelector(".dl").addEventListener("click",async function(e){
+      var b=e.target,old=b.textContent;
+      function done(m){b.textContent=m;setTimeout(function(){b.textContent=old},2000)}
+      try{
+        var dls=await claude.use("downloads");
+        if(!dls){done("Download unavailable");return}
+        var blob=await drawThumb(c,p,right,emo);
+        var name=(String(c.headline||"thumbnail").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"thumbnail")+".png";
+        await dls.save({filename:name,data:blob});
+        done("Saved");
+      }catch(err){done(err&&err.code==="declined"?"Cancelled":"Download failed")}
+    });
+    out.appendChild(card);
+  });
+}
+
+function drawThumb(c,p,right,emo){
+  return new Promise(function(res,rej){
+    var W=1280,H=720,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+    var x=cv.getContext("2d");
+    var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,p[2]);g.addColorStop(1,p[0]);
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    var em=EMOJI[c.emotion]||EMOJI[emo]||"\uD83D\uDE31";
+    x.font="380px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui,sans-serif";
+    x.textBaseline="middle";x.textAlign=right?"left":"right";
+    x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=30;x.shadowOffsetY=12;
+    x.fillText(em,right?W*0.05:W*0.95,H/2);
+    x.shadowColor="transparent";x.shadowBlur=0;x.shadowOffsetY=0;
+    var text=String(c.headline||"").toUpperCase(),words=text.split(/\s+/),maxW=W*0.48,left=right?W*0.5:W*0.04;
+    var size=150,lines,lh;
+    for(;size>40;size-=6){
+      x.font="900 "+size+"px Impact,'Arial Black',system-ui,sans-serif";
+      lines=[];var cur="";
+      words.forEach(function(w){var t=cur?cur+" "+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
+      if(cur)lines.push(cur);
+      lh=size*0.98;
+      var wide=lines.some(function(l){return x.measureText(l).width>maxW});
+      if(!wide&&lines.length*lh<=H*0.8)break;
+    }
+    x.textAlign="left";x.textBaseline="top";x.lineJoin="round";
+    var y=(H-lines.length*lh)/2;
+    lines.forEach(function(l,i){
+      x.lineWidth=size*0.16;x.strokeStyle="rgba(0,0,0,.85)";x.strokeText(l,left,y+i*lh+size*0.05);
+      x.fillStyle=p[1];x.fillText(l,left,y+i*lh);
+    });
+    cv.toBlob(function(b){b?res(b):rej(new Error("render"))},"image/png");
+  });
+}
+function palOf(c){var p=(c.palette||[]).map(okHex);while(p.length<3)p.push("#111111");return p}
+function rgb(h){return[1,3,5].map(function(i){return parseInt(h.substr(i,2),16)})}
+function lum(h){var a=rgb(h).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]}
+function cr(a,b){var x=lum(a),y=lum(b);return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
+function sat(h){var a=rgb(h),mx=Math.max.apply(null,a),mn=Math.min.apply(null,a);return mx?(mx-mn)/mx:0}
+function viralScore(c,p,topic,emo){
+  var parts=[];
+  function add(label,pts,max){parts.push({label:label,pts:Math.round(pts),max:max})}
+  var ratio=(cr(p[1],p[2])+cr(p[1],p[0]))/2;
+  add("Contrast",ratio>=7?25:ratio>=4.5?20:ratio>=3?12:5,25);
+  var words=String(c.headline||"").trim().split(/\s+/).filter(Boolean).length;
+  add("Text length",words>=1&&words<=3?20:words===4?14:6,20);
+  var em=c.emotion||emo,E={Shock:20,Fear:20,Excitement:20,Awe:19,Curiosity:17,Humor:15};
+  add("Emotion",E[em]||12,20);
+  add("Focal subject",/face|eyes|expression|close-up|closeup|creator|person|reaction/i.test(c.subject||"")?15:8,15);
+  var tw=String(topic).toLowerCase().split(/\W+/).filter(function(w){return w.length>3}),hw=String(c.headline||"").toLowerCase().split(/\W+/).filter(function(w){return w.length>3});
+  var overlap=hw.length?hw.filter(function(w){return tw.indexOf(w)>-1}).length/hw.length:0;
+  add("Curiosity gap",overlap<0.5?10:4,10);
+  add("Color punch",(sat(p[0])+sat(p[1]))/2>0.5?10:5,10);
+  var s=parts.reduce(function(a,q){return a+q.pts},0);
+  return{score:Math.min(100,s),parts:parts};
+}
+function chipGroup(id,fn){var cs=document.querySelectorAll('#'+id+' .chip');cs.forEach(function(c){c.addEventListener('click',function(){cs.forEach(function(x){x.setAttribute('aria-pressed','false')});c.setAttribute('aria-pressed','true');fn(c.getAttribute('data-f'))})})}
+function showTab(t){['thumbs','ideas','script','visual'].forEach(function(k){$('p-'+k).hidden=k!==t});document.querySelectorAll('#tabs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-t')===t))});window.scrollTo(0,0)}
+document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-t'))})});
+function clamp(v){v=+v;return isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):50}
+function panel(el,title,total,parts){el.style.display='block';el.innerHTML='<div class="sc-top"><span class="sc-num" style="color:'+scoreColor(total)+'">'+total+'</span><span style="color:var(--muted)">/ 100 '+title+'</span></div><div class="sc-bar"><i style="width:'+total+'%;background:'+scoreColor(total)+'"></i></div><ul class="checks">'+parts.map(function(q){var ok=q.pts>=q.max*0.75;return'<li><span class="'+(ok?'ok':'no')+'">'+(ok?'\u2713':'!')+'</span><span><b>'+esc(q.label)+' '+q.pts+'/'+q.max+'</b>'+(ok?'':' \u2014 '+esc(q.tip))+'</span></li>'}).join('')+'</ul>'}
+
+var ifmt='short';chipGroup('ifmt',function(f){ifmt=f});
+function titleStrength(t,f){var r=localScore(t).score;if(f==='short'&&t.length<=55)r+=15;return Math.min(100,r)}
+function fbIdeas(n,f){var a=f==='short'?[['3 '+n+' hacks that actually work','Stop scrolling, this saves you hours.',70,50],['Stop doing this in '+n,'You are doing this wrong, and it costs you.',72,55],['I tried '+n+' for 7 days','Day one went badly. Day seven shocked me.',68,62],['The '+n+' mistake nobody warns you about','Nobody tells beginners this.',74,66],['Cheap vs expensive '+n,'I tested both so you do not have to.',66,48],['What I wish I knew about '+n,'I wasted a year before learning this.',64,52]]:[['I tried '+n+' for 30 days: here is what happened','Thirty days ago I had no idea what I was doing.',72,60],['5 '+n+' mistakes that are costing you','Number three is the one almost everyone makes.',76,55],['Cheap vs expensive '+n+': what actually wins?','The result was not even close.',70,50],['Why nobody talks about this '+n+' secret','This changed everything for me.',74,68],['I built the ultimate '+n+' setup in 24 hours','I gave myself one day and a small budget.',68,64],['The honest beginner guide to '+n,'Everything I wish someone had told me.',66,45]];return a.map(function(r){return{title:r[0],hook:r[1],angle:'Fill in your own proof, story and payoff.',demand:r[2],novelty:r[3]}})}
+function renderIdeas(list,f){var o=$('iout');o.innerHTML='';
+ var items=list.slice(0,6).map(function(x){var ts=titleStrength(String(x.title||''),f),d=clamp(x.demand),n=clamp(x.novelty);return{x:x,ts:ts,d:d,n:n,s:Math.round(0.4*ts+0.35*d+0.25*n)}}).sort(function(a,b){return b.s-a.s});
+ items.forEach(function(it,i){var el=document.createElement('article');el.className='card';
+  el.innerHTML='<div class="meta"><h3>'+esc(it.x.title)+(i===0?'<span class="pick">TOP IDEA</span>':'')+'</h3><div class="vir"><div class="top"><span>Virality score</span><b style="color:'+scoreColor(it.s)+'">'+it.s+'</b></div><div class="sc-bar" style="margin:8px 0 0"><i style="width:'+it.s+'%;background:'+scoreColor(it.s)+'"></i></div><div class="parts">Title '+it.ts+' \u00B7 Demand* '+it.d+' \u00B7 Novelty* '+it.n+'</div></div><div class="kv"><b>Hook</b><span>'+esc(it.x.hook)+'</span><b>Angle</b><span>'+esc(it.x.angle)+'</span></div><div class="actions"><button class="w">Write script</button><button class="t">Make thumbnail</button></div></div>';
+  el.querySelector('.w').addEventListener('click',function(){$('stopic').value=it.x.title;document.querySelector('#sfmt [data-f="'+f+'"]').click();showTab('script')});
+  el.querySelector('.t').addEventListener('click',function(){$('topic').value=it.x.title;showTab('thumbs')});
+  o.appendChild(el)})}
+$('igo').addEventListener('click',async function(){var n=$('inich').value.trim();if(!n){$('imsg').textContent='Enter a niche first.';return}var b=$('igo');b.disabled=true;$('imsg').textContent='Generating ideas\u2026';var list=null;
+ if(sample){try{var r=await sample.json('You are a YouTube strategist. Niche: '+n+'. Format: '+(ifmt==='short'?'YouTube Shorts (under 60 seconds, ideal title under 50 characters)':'long-form video (8 to 15 minutes, title 40 to 65 characters)')+'. Give 6 distinct, specific video ideas that are honest, not misleading clickbait. Return ONLY a JSON array of 6 objects with keys: title, hook (the first spoken line, under 15 words), angle (one sentence on why it works), demand (0-100 estimate of audience interest), novelty (0-100, how fresh versus saturated).');if(Array.isArray(r)&&r.length)list=r}catch(e){list=null}}
+ if(!list){list=fbIdeas(n,ifmt);$('imsg').textContent='Showing template ideas (AI unavailable here).'}else $('imsg').textContent='*Demand and novelty are AI estimates, not live trend data.';
+ renderIdeas(list,ifmt);b.disabled=false});
+
+var sfmt='short',SDUR={short:[['30 sec',30],['45 sec',45],['60 sec',60]],long:[['3 min',180],['5 min',300],['8 min',480],['12 min',720]]};
+function fillDur(){$('sdur').innerHTML=SDUR[sfmt].map(function(d,i){return'<option value="'+d[1]+'"'+(i===1?' selected':'')+'>'+d[0]+'</option>'}).join('')}
+fillDur();chipGroup('sfmt',function(f){sfmt=f;fillDur()});
+var LOOP=/(but first|stick around|later in|by the end|in a (moment|minute)|you won[’']t believe|wait|here[’']s the (thing|catch)|turns out|what happened next|until|nobody (tells|mentions|talks)|plot twist)/gi;
+function parseSecs(t){var out=[],re=/\[([^\]]+)\]\s*([\s\S]*?)(?=\n\s*\[|$)/g,m;while((m=re.exec(t)))out.push({label:m[1],text:m[2].trim()});if(!out.length)out.push({label:'Script',text:t.trim()});return out}
+function scoreScript(t,sec,f){var S=parseSecs(t),hook=S[0].text,last=S[S.length-1].text,all=S.map(function(s){return s.text}).join(' '),words=all.split(/\s+/).filter(Boolean).length,parts=[];
+ function add(l,p,m,tip){parts.push({label:l,pts:Math.round(p),max:m,tip:tip})}
+ var hw=hook.split(/\s+/).filter(Boolean).length,hp=0;
+ if(hw>0&&hw<=20)hp+=10;else if(hw<=30)hp+=5;
+ if(/\d|\?|never|secret|worst|why|stop|nobody|wrong|mistake|truth|how|you/i.test(hook))hp+=10;
+ if(!/^(hey|hi|hello|welcome|what[’']s up|today we|in this video)/i.test(hook.trim()))hp+=10;
+ add('Hook',hp,30,'open with a bold claim, number or question in under 20 words, no greeting');
+ var loops=(all.match(LOOP)||[]).length,need=f==='short'?1:Math.max(3,Math.round(sec/180));
+ add('Open loops',Math.min(20,20*loops/need),20,'plant teasers early and pay them off later ('+need+'+ recommended)');
+ var sents=all.split(/[.!?]+\s+/).filter(Boolean),avg=sents.length?words/sents.length:99;
+ add('Pacing',avg<=14?15:avg<=18?10:5,15,'shorten sentences, aim for about 14 words or fewer');
+ var cta=(last.match(/subscribe|follow|comment|share|like|tell me|let me know/gi)||[]).length,ep=0;
+ if(/\?/.test(last))ep+=8;if(cta>=1)ep+=8;if(cta>=1&&cta<=2)ep+=4;
+ add('Engagement',ep,20,'end with one specific question and a single ask');
+ var target=sec*2.5,dev=Math.abs(words-target)/target;
+ add('Length fit',dev<=0.2?15:dev<=0.4?9:4,15,'about '+Math.round(target)+' words fits this length (you have '+words+')');
+ return{score:Math.min(100,parts.reduce(function(a,q){return a+q.pts},0)),parts:parts}}
+function runScore(){var t=$('stext').value.trim();if(!t){$('smsg').textContent='Write or paste a script first.';return}var r=scoreScript(t,+$('sdur').value,sfmt);panel($('sscore'),'script score',r.score,r.parts)}
+function tmpl(t,f){if(f==='short')return'[HOOK 0:00-0:03]\nStop doing '+t+' the way everyone tells you to.\n\n[BODY 1]\nHere is what actually works. It takes ten seconds. Replace this with your key point.\n\n[RE-HOOK]\nBut wait, the next step is the one nobody mentions.\n\n[BODY 2]\nShow your proof or demo here.\n\n[CTA]\nWhich part surprised you most? Tell me in the comments.';return'[HOOK 0:00-0:15]\nMost people get '+t+' completely wrong. By the end of this video you will know the one thing that changes everything.\n\n[CONTEXT]\nHere is why this matters and who I am. Keep it to two sentences.\n\n[BODY 1]\nYour first key point with a story or example.\n\n[RE-HOOK]\nBut here is the catch, and it is bigger than you think.\n\n[BODY 2]\nYour second key point with proof.\n\n[RE-HOOK]\nStick around, because the last tip is the one that turned it around for me.\n\n[BODY 3]\nYour final key point and payoff.\n\n[CTA]\nWhich of these will you try first? Tell me in the comments.'}
+$('sgo').addEventListener('click',async function(){var t=$('stopic').value.trim();if(!t){$('smsg').textContent='Add a topic first.';return}var b=$('sgo'),sec=+$('sdur').value,ta=$('stext'),ok=false;b.disabled=true;$('smsg').textContent='Writing script\u2026';
+ if(sample){try{var res=await sample('You are a viral YouTube scriptwriter. Write a '+(sfmt==='short'?'YouTube Short':'long-form YouTube video')+' script about: '+t+'. Audience: '+($('saud').value.trim()||'general')+'. Tone: '+$('stone').value+'. Length: about '+Math.round(sec*2.5)+' words of spoken text. Rules: open with a hook in the first '+(sfmt==='short'?'3 seconds':'15 seconds')+' using a bold claim, surprising number or question, and never a greeting. Use short spoken sentences. Plant open loops early and pay them off later. Add a re-hook every '+(sfmt==='short'?'10 seconds':'30 to 45 seconds')+'. Ask one specific question to drive comments and include at most one subscribe or follow ask near the end. Format: each section starts on its own line with a label in square brackets such as [HOOK 0:00-0:03], [BODY 1], [RE-HOOK], [CTA], followed by only the spoken words. No extra commentary.',{onText:function(r){ta.value=r.text}});ta.value=res.text;ok=true}catch(e){}}
+ if(!ok){ta.value=tmpl(t,sfmt);$('smsg').textContent='Showing a template to fill in (AI unavailable here).'}else $('smsg').textContent='Edit freely, then tap Score script to re-check.';
+ runScore();b.disabled=false});
+$('ssc').addEventListener('click',runScore);
+var vfmt='9:16';chipGroup('vfmt',function(f){vfmt=f});
+var vstore=[];
+function copyTxt(t,b){var old=b.textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copied'},function(){b.textContent='Copy blocked'});setTimeout(function(){b.textContent=old},1500)}
+function vFallback(script,style,ar,n){
+ var S=parseSecs(script).filter(function(s){return s.text}).slice(0,n),topic=($('stopic').value.trim()||'the video topic');
+ var base=style+', '+ar+' aspect ratio, consistent character design, soft cinematic lighting, no text, no watermark';
+ var host='Main character: friendly creator in their 30s, short dark hair, orange hoodie, expressive face';
+ return{characters:[{name:'Host',prompt:host+'. Full-body character reference sheet, front and side views, neutral pose, plain background, '+base}],
+  backgrounds:[{name:'Main location',prompt:'Wide establishing shot of the main location for '+topic+', no people, '+base}],
+  props:[{name:'Key prop',prompt:'Isolated hero prop central to '+topic+', clean studio background, '+base}],
+  scenes:S.map(function(s,i){var t=s.text.replace(/\s+/g,' ').slice(0,140);return{label:s.label,image:'Scene '+(i+1)+': '+host+'. Action: '+t+'. '+base,animation:'Start from the scene image. Slow push-in, subtle natural motion, the character reacts to: '+t+'. 8 seconds, smooth camera, no cuts.'}})}}
+function pItem(nm,tx,i){return'<div class="card"><div class="meta"><h3>'+esc(nm)+'</h3><div class="pbox">'+esc(tx)+'</div><div class="actions"><button data-c="'+i+'">Copy prompt</button></div></div></div>'}
+function renderVisual(d){var o=$('vout'),h='';vstore=[];
+ [['Characters',d.characters],['Backgrounds',d.backgrounds],['Props',d.props]].forEach(function(g){if(!g[1]||!g[1].length)return;h+='<div class="sec-h">'+g[0]+'</div><div style="display:grid;gap:12px">';g[1].forEach(function(x){vstore.push(String(x.prompt||''));h+=pItem(x.name||g[0],x.prompt||'',vstore.length-1)});h+='</div>'});
+ h+='<div class="sec-h">Scenes</div><div style="display:grid;gap:12px">';
+ (d.scenes||[]).forEach(function(s,i){vstore.push(String(s.image||''));var a=vstore.length-1;vstore.push(String(s.animation||''));var b=vstore.length-1;
+  h+='<div class="card"><div class="meta"><h3>'+esc(s.label||'Scene '+(i+1))+'</h3><b style="color:var(--muted);font-weight:500;font-size:13px">Image prompt</b><div class="pbox">'+esc(s.image)+'</div><div class="actions"><button data-c="'+a+'">Copy image prompt</button></div><b style="color:var(--muted);font-weight:500;font-size:13px">Animation prompt</b><div class="pbox">'+esc(s.animation)+'</div><div class="actions"><button data-c="'+b+'">Copy animation prompt</button></div></div></div>'});
+ h+='</div>';
+ o.innerHTML='<div class="actions"><button id="vall">Copy everything</button></div>'+h;
+ o.querySelectorAll('button[data-c]').forEach(function(b){b.addEventListener('click',function(){copyTxt(vstore[+b.getAttribute('data-c')],b)})});
+ $('vall').addEventListener('click',function(e){copyTxt(vstore.join('\n\n'),e.target)})}
+$('vload').addEventListener('click',function(){$('vscript').value=$('stext').value;$('vmsg').textContent=$('vscript').value?'':'No script in the Script tab yet.'});
+$('s2v').addEventListener('click',function(){$('vscript').value=$('stext').value;showTab('visual');$('vmsg').textContent=$('vscript').value?'':'No script in the Script tab yet.'});
+$('vgo').addEventListener('click',async function(){var sc=$('vscript').value.trim();if(!sc){$('vmsg').textContent='Paste or load a script first.';return}var b=$('vgo'),n=+$('vn').value,st=$('vstyle').value,d=null;b.disabled=true;$('vmsg').textContent='Writing prompts\u2026';
+ if(sample){try{var r=await sample.json('You are a prompt engineer for AI image and video generators such as Google Flow (Veo), Midjourney and Runway. From the script below, create production prompts. Visual style: '+st+'. Aspect ratio: '+vfmt+'. Make '+n+' scenes that cover the script in order. Return ONLY JSON: {"characters":[{"name","prompt"}],"backgrounds":[{"name","prompt"}],"props":[{"name","prompt"}],"scenes":[{"label","image","animation"}]}. Rules: character prompts are full-body reference sheets (front and side views, neutral pose, plain background) with exact age, build, hair, clothing and colors. Background prompts are empty establishing shots with time of day, lighting and palette. Prop prompts are isolated hero objects on a clean background. Every scene image prompt must restate the full character descriptions, the location and props so results stay consistent, plus shot type, lens, lighting and mood. Every animation prompt describes subject action, camera movement, a duration of 4 to 8 seconds, ambient motion and, when natural, a short spoken line or sound effect in quotes. No on-screen text, logos or watermarks. Keep each prompt under 90 words.\nScript:\n'+sc);if(r&&Array.isArray(r.scenes)&&r.scenes.length)d=r}catch(e){d=null}}
+ if(!d){d=vFallback(sc,st,vfmt,n);$('vmsg').textContent='Showing generic template prompts (AI unavailable here).'}else $('vmsg').textContent='Generate the character, background and prop images first, then use them as references for the scenes.';
+ renderVisual(d);b.disabled=false});
+var sample=null;
+(function(){try{if(window.claude&&claude.use){claude.use("sample").then(function(s){sample=s}).catch(function(){})}}catch(e){}})();
+
+$("go").addEventListener("click",async function(){
+  var topic=$("topic").value.trim();
+  if(!topic){$("msg").textContent="Add a video title or topic first.";return}
+  var niche=$("niche").value,emo=$("emo").value,btn=$("go");
+  btn.disabled=true;$("msg").textContent="Generating concepts\u2026";
+  var list=null;
+  if(sample){
+    try{
+      var prompt="You are a YouTube thumbnail strategist. Create 4 clearly different thumbnail concepts.\nVideo: "+topic+"\nNiche: "+niche+"\nDominant emotion: "+emo+"\nStyle: "+style+
+      "\nReturn ONLY a JSON array of 4 objects with keys: headline (max 4 words, uppercase, adds curiosity and does not repeat the title), subject (one sentence describing the main visual), emotion (one of Shock, Curiosity, Excitement, Fear, Humor, Awe), composition (layout in under 10 words), palette (array of 3 hex colors: background, text, accent), textPosition (left or right), rationale (one sentence on the psychology).";
+      var r=await sample.json(prompt);
+      if(Array.isArray(r)&&r.length)list=r;
+    }catch(e){list=null}
+  }
+  if(!list){list=fallback(topic,emo);$("msg").textContent="Showing template concepts (AI generation unavailable here).";}
+  else $("msg").textContent="Done. Four concepts below.";
+  render(list,emo);
+  btn.disabled=false;
+  $("out").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+var POWER=/\b(secret|never|worst|best|insane|crazy|shocking|truth|mistake|mistakes|why|how|exposed|ultimate|free|easy|fast|survived|tried|vs|only|actually|nobody|everything)\b/i;
+function localScore(t){
+  var n=t.length,w=t.trim().split(/\s+/).length,checks=[],s=0;
+  function add(pts,ok,good,bad){if(ok)s+=pts;checks.push({ok:ok,text:ok?good:bad})}
+  add(25,n>=40&&n<=65,"Length is in the sweet spot ("+n+" characters)",n<40?"Short at "+n+" characters; aim for 40 to 65 so it fits and carries context":"Long at "+n+" characters; it may truncate on mobile, aim for 40 to 65");
+  add(15,/\d/.test(t),"Includes a number, which adds specificity","No number; a specific figure often lifts clicks");
+  add(20,POWER.test(t),"Uses a strong curiosity or power word","No power word; try one like secret, worst, actually or survived");
+  add(15,/[?!:\u2014\-\(\[]/.test(t),"Has a hook or structure (punctuation, brackets or a question)","Flat structure; a colon, question or bracket can add tension");
+  var caps=(t.match(/[A-Z]/g)||[]).length/Math.max(1,(t.match(/[A-Za-z]/g)||[]).length);
+  add(10,caps<0.5,"Capitalization is balanced","Too much all-caps reads as spam");
+  add(15,w>=5&&w<=12,"Word count is readable ("+w+" words)","Word count is "+w+"; 5 to 12 reads best");
+  return{score:s,checks:checks};
+}
+function scoreColor(s){return s>=75?"#2fbf71":s>=50?"#e5a100":"#e5484d"}
+function renderScore(r,alts,note){
+  var el=$("score");el.style.display="block";
+  el.innerHTML='<div class="sc-top"><span class="sc-num" style="color:'+scoreColor(r.score)+'">'+r.score+'</span><span style="color:var(--muted)">/ 100 title score</span></div>'+
+   '<div class="sc-bar"><i style="width:'+r.score+'%;background:'+scoreColor(r.score)+'"></i></div>'+
+   '<ul class="checks">'+r.checks.map(function(c){return'<li><span class="'+(c.ok?"ok":"no")+'">'+(c.ok?"\u2713":"!")+'</span><span>'+esc(c.text)+'</span></li>'}).join("")+'</ul>'+
+   (note?'<div class="msg">'+esc(note)+'</div>':"")+
+   (alts&&alts.length?'<div class="alts"><small style="color:var(--muted)">Stronger alternatives (tap to use)</small>'+alts.map(function(a,i){return'<button data-a="'+i+'">'+esc(a)+'</button>'}).join("")+'</div>':"");
+  el.querySelectorAll(".alts button").forEach(function(b){b.addEventListener("click",function(){
+    $("topic").value=alts[+b.getAttribute("data-a")];$("sc").click();
+  })});
+}
+$("sc").addEventListener("click",async function(){
+  var t=$("topic").value.trim();
+  if(!t){$("msg").textContent="Add a video title first.";return}
+  $("msg").textContent="";
+  var r=localScore(t);
+  renderScore(r,null,sample?"Looking for stronger alternatives\u2026":"AI alternatives unavailable here.");
+  if(!sample)return;
+  try{
+    var a=await sample.json("You are a YouTube title expert. The video title is: "+t+"\nNiche: "+$("niche").value+"\nReturn ONLY a JSON array of 3 stronger alternative titles, each 40 to 65 characters, honest and not misleading, keeping the original meaning.");
+    renderScore(r,Array.isArray(a)?a.filter(function(x){return typeof x==="string"}).slice(0,3):null,"");
+  }catch(e){renderScore(r,null,"Could not fetch AI alternatives.")}
+});
+})();
+</script>
+</body>
+</html>
