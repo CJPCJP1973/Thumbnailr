@@ -1,7 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
-
-export default async function Home() {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.getSession();
-  return <main>Supabase: {error ? "error" : "connected"}</main>;
+// The homepage is served by public/app.html via the rewrite in next.config.js,
+// so this page is never rendered. Kept minimal so the build stays green.
+export default function Home() {
+  return null;
 }
