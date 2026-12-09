@@ -1,6 +1,5 @@
-import posthog from "posthog-js";
-
-posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-  api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-  defaults: "2025-05-24",
-});
+// PostHog analytics is not wired up (no posthog-js dependency and no
+// PostHog keys configured), so this file is a no-op for now to keep the
+// build green. To enable analytics later, add posthog-js to package.json
+// and set NEXT_PUBLIC_POSTHOG_KEY / NEXT_PUBLIC_POSTHOG_HOST in Vercel.
+export {};
